@@ -50,7 +50,7 @@
         async function cargarImagenMasReciente() {
             try {
                 const commitsURL =
-                    `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=${carpeta}&per_page=100`;
+                    `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=${encodeURIComponent(carpeta + "/")}&per_page=100`;
 
                 const commitsResponse = await fetch(commitsURL);
 
