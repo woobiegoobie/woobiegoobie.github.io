@@ -11,6 +11,10 @@
             box-sizing: border-box;
         }
 
+        :root {
+            --grosor: 100px;
+        }
+
         body {
             margin: 0;
             min-height: 100vh;
@@ -19,10 +23,6 @@
             align-items: center;
             background: white;
             overflow: auto;
-        }
-
-        :root {
-            --grosor: 100px;
         }
 
         #marco {
@@ -56,8 +56,8 @@
 
         #imagen {
             display: none;
-            max-width: calc(100vw - 400px);
-            max-height: calc(100vh - 400px);
+            max-width: calc(100vw - 200px);
+            max-height: calc(100vh - 200px);
             width: auto;
             height: auto;
             object-fit: contain;
@@ -86,7 +86,7 @@
     <div id="marco">
 
         <!-- Esquina superior izquierda -->
-        <img class="esquina" src="marco/esquina_sup_izq.png">
+        <img class="esquina" src="marco/esquina_sup_izq.png" alt="">
 
         <!-- Borde superior -->
         <div class="borde horizontal"
@@ -94,8 +94,7 @@
         </div>
 
         <!-- Esquina superior derecha -->
-        <img class="esquina" src="marco/esquina_sup_dcha.png">
-
+        <img class="esquina" src="marco/esquina_sup_dcha.png" alt="">
 
         <!-- Borde izquierdo -->
         <div class="borde vertical"
@@ -110,9 +109,8 @@
              style="background-image: url('marco/borde_dcho.png')">
         </div>
 
-
         <!-- Esquina inferior izquierda -->
-        <img class="esquina" src="marco/esquina_inf_izd.png">
+        <img class="esquina" src="marco/esquina_inf_izd.png" alt="">
 
         <!-- Borde inferior -->
         <div class="borde horizontal"
@@ -120,7 +118,7 @@
         </div>
 
         <!-- Esquina inferior derecha -->
-        <img class="esquina" src="marco/esquina_inf_dcha.png">
+        <img class="esquina" src="marco/esquina_inf_dcha.png" alt="">
 
         <!-- Gatito -->
         <img id="gatito" src="marco/gatito.png" alt="">
