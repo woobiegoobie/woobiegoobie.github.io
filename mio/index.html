@@ -56,8 +56,8 @@
 
         #imagen {
             display: none;
-            max-width: calc(100vw - 200px);
-            max-height: calc(100vh - 200px);
+            max-width: calc(100vw - 100px);
+            max-height: calc(100vh - 100px);
             width: auto;
             height: auto;
             object-fit: contain;
@@ -125,7 +125,6 @@
 
         async function cargarImagenMasReciente() {
             try {
-                // Obtener el último commit de la carpeta
                 const commitsURL =
                     `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=${carpeta}/&per_page=1`;
 
@@ -143,7 +142,6 @@
                     throw new Error("No hay commits en la carpeta");
                 }
 
-                // Consultar los archivos modificados en ese commit
                 const commitURL =
                     `https://api.github.com/repos/${usuario}/${repositorio}/commits/${commits[0].sha}`;
 
@@ -186,7 +184,10 @@
                 };
 
                 imagen.onerror = () => {
-                    throw new Error("No se pudo descargar la fotografía");
+                    document.getElementById("marco").style.display = "none";
+                    const mensaje = document.getElementById("error");
+                    mensaje.textContent = "No se pudo descargar la fotografía.";
+                    mensaje.style.display = "block";
                 };
 
                 imagen.src = urlImagen;
