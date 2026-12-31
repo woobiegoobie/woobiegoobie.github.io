@@ -2,135 +2,193 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mi imagen</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mio</title>
 
-    <style>
-        html, body {
-            margin: 0;
-            padding: 0;
-            min-height: 100%;
-            background: #211b17;
-        }
+<style>
+* {
+    box-sizing: border-box;
+}
 
-        body {
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: white;
+    overflow: auto;
+}
 
-        .marco {
-            position: relative;
-            width: min(90vw, 790px);
-            aspect-ratio: 790 / 1000;
-        }
+#marco {
+    position: relative;
+    display: grid;
+    grid-template-columns: 180px 1fr 180px;
+    grid-template-rows: 180px 1fr 180px;
+    flex-shrink: 0;
+}
 
-        #imagen {
-            position: absolute;
-            left: 17.2%;
-            top: 13.7%;
-            width: 65.6%;
-            height: 75.3%;
-            object-fit: contain;
-            display: none;
-            z-index: 1;
-        }
+#marco img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
 
-        #decoracion {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 2;
-            pointer-events: none;
-        }
+.esquina, .borde {
+    object-fit: fill;
+}
 
-        #error {
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 20px;
-        }
-    </style>
+#foto {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: white;
+}
+
+#gatito {
+    position: absolute;
+    width: 180px;
+    height: auto;
+    right: -15px;
+    bottom: 0;
+    pointer-events: none;
+}
+
+#error {
+    display: none;
+    font-family: sans-serif;
+    text-align: center;
+    padding: 20px;
+}
+</style>
 </head>
 
 <body>
 
-    <div class="marco">
-        <img id="imagen" alt="Imagen">
-        <img id="decoracion" src="marco.png" alt="">
-    </div>
+<div id="marco">
 
-    <div id="error" style="display: none;">
-        No se ha encontrado ninguna imagen.
-    </div>
+    <!-- Esquinas superiores -->
+    <img class="esquina" src="marco/esquina_sup_izq.png">
+    <img class="borde" src="marco/borde_sup.png">
+    <img class="esquina" src="marco/esquina_sup_dcha.png">
 
-    <script>
-        const usuario = "woobiegoobie";
-        const repositorio = "woobiegoobie.github.io";
-        const carpeta = "mio";
+    <!-- Laterales y fotografía -->
+    <img class="borde" src="marco/borde_izq.png">
+    <img id="foto" alt="Última fotografía">
+    <img class="borde" src="marco/borde_dcho.png">
 
-        async function cargarImagenMasReciente() {
-            try {
-                const commitsURL =
-                    `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=${encodeURIComponent(carpeta + "/")}&per_page=100`;
+    <!-- Esquinas y borde inferiores -->
+    <img class="esquina" src="marco/esquina_inf_izd.png">
+    <img class="borde" src="marco/borde_inf.png">
+    <img class="esquina" src="marco/esquina_inf_dcha.png">
 
-                const commitsResponse = await fetch(commitsURL);
+    <!-- Gatito superpuesto -->
+    <img id="gatito" src="marco/gatito.png">
 
-                if (!commitsResponse.ok) {
-                    throw new Error("No se pudieron obtener los commits");
-                }
+</div>
 
-                const commits = await commitsResponse.json();
+<div id="error">No se ha encontrado ninguna imagen.</div>
 
-                for (const commit of commits) {
-                    const commitURL =
-                        `https://api.github.com/repos/${usuario}/${repositorio}/commits/${commit.sha}`;
+<script>
+const usuario = "woobiegoobie";
+const repositorio = "woobiegoobie.github.io";
+const carpeta = "mio";
 
-                    const commitResponse = await fetch(commitURL);
+async function cargarImagenMasReciente() {
+    try {
+        const commitsURL =
+            `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=${encodeURIComponent(carpeta + "/")}&per_page=100`;
 
-                    if (!commitResponse.ok) continue;
+        const commitsResponse = await fetch(commitsURL);
 
-                    const datosCommit = await commitResponse.json();
+        if (!commitsResponse.ok) {
+            throw new Error("No se pudieron obtener los commits");
+        }
 
-                    if (!datosCommit.files) continue;
+        const commits = await commitsResponse.json();
 
-                    const imagenes = datosCommit.files.filter(file => {
-                        const nombre = file.filename.toLowerCase();
+        for (const commit of commits) {
+            const commitURL =
+                `https://api.github.com/repos/${usuario}/${repositorio}/commits/${commit.sha}`;
 
-                        return (
-                            file.filename.startsWith(carpeta + "/") &&
-                            nombre !== "mio/marco.png" &&
-                            /\.(jpg|jpeg|png|gif|webp)$/i.test(nombre) &&
-                            (file.status === "added" || file.status === "modified")
-                        );
-                    });
+            const commitResponse = await fetch(commitURL);
 
-                    if (imagenes.length > 0) {
-                        const archivo = imagenes[imagenes.length - 1];
+            if (!commitResponse.ok) continue;
 
-                        const urlImagen =
-                            `https://raw.githubusercontent.com/${usuario}/${repositorio}/main/${encodeURIComponent(archivo.filename).replace(/%2F/g, "/")}`;
+            const datosCommit = await commitResponse.json();
 
-                        document.getElementById("imagen").src = urlImagen;
-                        document.getElementById("imagen").style.display = "block";
+            if (!datosCommit.files) continue;
 
-                        return;
-                    }
-                }
+            const imagenes = datosCommit.files.filter(file => {
+                const nombre = file.filename.toLowerCase();
 
-                throw new Error("No se encontró ninguna imagen");
+                return (
+                    file.filename.startsWith(carpeta + "/") &&
+                    !file.filename.startsWith(carpeta + "/marco/") &&
+                    nombre !== "mio/marco.png" &&
+                    /\.(jpg|jpeg|png|gif|webp)$/i.test(nombre) &&
+                    (file.status === "added" || file.status === "modified")
+                );
+            });
 
-            } catch (error) {
-                console.error(error);
-                document.getElementById("error").style.display = "block";
+            if (imagenes.length > 0) {
+                const archivo = imagenes[imagenes.length - 1];
+
+                const urlImagen =
+                    `https://raw.githubusercontent.com/${usuario}/${repositorio}/main/${encodeURIComponent(archivo.filename).replace(/%2F/g, "/")}?t=${Date.now()}`;
+
+                mostrarFotografia(urlImagen);
+                return;
             }
         }
 
-        cargarImagenMasReciente();
-    </script>
+        throw new Error("No se encontró ninguna imagen");
+
+    } catch (error) {
+        console.error(error);
+        document.getElementById("marco").style.display = "none";
+        document.getElementById("error").style.display = "block";
+    }
+}
+
+function mostrarFotografia(url) {
+    const foto = document.getElementById("foto");
+
+    foto.onload = () => {
+        const anchoFoto = foto.naturalWidth;
+        const altoFoto = foto.naturalHeight;
+
+        const margen = 360;
+
+        const escala = Math.min(
+            1,
+            (window.innerWidth - 40) / (anchoFoto + margen),
+            (window.innerHeight - 40) / (altoFoto + margen)
+        );
+
+        const esquina = 180 * escala;
+
+        const marco = document.getElementById("marco");
+
+        marco.style.gridTemplateColumns =
+            `${esquina}px ${anchoFoto * escala}px ${esquina}px`;
+
+        marco.style.gridTemplateRows =
+            `${esquina}px ${altoFoto * escala}px ${esquina}px`;
+
+        document.getElementById("gatito").style.width =
+            `${180 * escala}px`;
+
+        document.getElementById("gatito").style.right =
+            `${-15 * escala}px`;
+    };
+
+    foto.src = url;
+}
+
+cargarImagenMasReciente();
+</script>
 
 </body>
 </html>
