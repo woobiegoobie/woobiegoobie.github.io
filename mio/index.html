@@ -102,6 +102,7 @@
 
                         return (
                             file.filename.startsWith(carpeta + "/") &&
+                            nombre !== "mio/marco.png" &&
                             /\.(jpg|jpeg|png|gif|webp)$/i.test(nombre) &&
                             (file.status === "added" || file.status === "modified")
                         );
