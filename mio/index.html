@@ -56,17 +56,20 @@
             background-repeat: repeat-y;
         }
 
-        #imagen {
+        #imagen,
+        #video {
             display: none;
             max-width: calc(95vw - 2 * var(--grosor));
             max-height: calc(95vh - 2 * var(--grosor));
             width: auto;
             height: auto;
             object-fit: contain;
-
-            /* Centrado dentro de la celda central */
             justify-self: center;
             align-self: center;
+        }
+
+        #video {
+            background: black;
         }
 
         #gatito {
@@ -93,92 +96,212 @@
 
     <div id="marco">
 
+        <!-- Esquina superior izquierda -->
         <img class="esquina" src="marco/esquina_sup_izq.png" alt="">
 
+        <!-- Borde superior -->
         <div class="borde horizontal"
              style="background-image: url('marco/borde_sup.png')">
         </div>
 
+        <!-- Esquina superior derecha -->
         <img class="esquina" src="marco/esquina_sup_dcha.png" alt="">
 
+        <!-- Borde izquierdo -->
         <div class="borde vertical"
              style="background-image: url('marco/borde_izq.png')">
         </div>
 
+        <!-- Fotografía o GIF -->
         <img id="imagen" alt="Fotografía">
 
+        <!-- Vídeo -->
+        <video id="video" controls playsinline preload="metadata">
+            Tu navegador no puede reproducir este vídeo.
+        </video>
+
+        <!-- Borde derecho -->
         <div class="borde vertical"
              style="background-image: url('marco/borde_dcho.png')">
         </div>
 
+        <!-- Esquina inferior izquierda -->
         <img class="esquina" src="marco/esquina_inf_izd.png" alt="">
 
+        <!-- Borde inferior -->
         <div class="borde horizontal"
              style="background-image: url('marco/borde_inf.png')">
         </div>
 
+        <!-- Esquina inferior derecha -->
         <img class="esquina" src="marco/esquina_inf_dcha.png" alt="">
 
+        <!-- Gatito -->
         <img id="gatito" src="marco/gatito.png" alt="">
 
     </div>
 
-    <p id="error">No se ha podido cargar ninguna imagen.</p>
+    <p id="error">No se ha podido cargar ningún archivo multimedia.</p>
 
     <script>
         const usuario = "woobiegoobie";
         const repositorio = "woobiegoobie.github.io";
+        const rama = "main";
 
-        async function cargarImagenMasReciente() {
-            try {
-                const respuesta = await fetch(
-                    `ultima.json?t=${Date.now()}`
+        const extensionesImagen = [
+            "jpg", "jpeg", "png", "gif", "webp"
+        ];
+
+        const extensionesVideo = [
+            "mp4", "webm"
+        ];
+
+        async function buscarUltimoArchivo() {
+
+            const urlCommits =
+                `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=mio%2F&per_page=20`;
+
+            const respuestaCommits = await fetch(urlCommits, {
+                headers: {
+                    "Accept": "application/vnd.github+json"
+                },
+                cache: "no-store"
+            });
+
+            if (!respuestaCommits.ok) {
+                throw new Error(
+                    `Error consultando GitHub: ${respuestaCommits.status}`
                 );
+            }
 
-                if (!respuesta.ok) {
+            const commits = await respuestaCommits.json();
+
+            if (!Array.isArray(commits) || commits.length === 0) {
+                throw new Error("No se han encontrado cambios en mio/.");
+            }
+
+            for (const commit of commits) {
+
+                const urlDetalle =
+                    `https://api.github.com/repos/${usuario}/${repositorio}/commits/${commit.sha}`;
+
+                const respuestaDetalle = await fetch(urlDetalle, {
+                    headers: {
+                        "Accept": "application/vnd.github+json"
+                    },
+                    cache: "no-store"
+                });
+
+                if (!respuestaDetalle.ok) {
                     throw new Error(
-                        `No se pudo consultar ultima.json: ${respuesta.status}`
+                        `Error consultando un commit: ${respuestaDetalle.status}`
                     );
                 }
 
-                const datos = await respuesta.json();
+                const detalle = await respuestaDetalle.json();
 
-                if (!datos.filename) {
-                    throw new Error(
-                        "No se ha encontrado el nombre de la fotografía."
-                    );
+                const archivos = detalle.files || [];
+
+                const archivoMultimedia = archivos.find(archivo => {
+
+                    const partes = archivo.filename.split("/");
+
+                    if (
+                        partes.length !== 2 ||
+                        partes[0] !== "mio" ||
+                        archivo.status === "removed"
+                    ) {
+                        return false;
+                    }
+
+                    const extension = partes[1]
+                        .split(".")
+                        .pop()
+                        .toLowerCase();
+
+                    return [
+                        ...extensionesImagen,
+                        ...extensionesVideo
+                    ].includes(extension);
+                });
+
+                if (archivoMultimedia) {
+                    return archivoMultimedia.filename.split("/").pop();
                 }
+            }
 
-                const urlImagen =
-                    `https://raw.githubusercontent.com/${usuario}/${repositorio}/main/mio/${encodeURIComponent(datos.filename)}?t=${Date.now()}`;
+            throw new Error(
+                "No se ha encontrado ningún archivo multimedia reciente."
+            );
+        }
+
+        async function cargarArchivoMasReciente() {
+
+            try {
+
+                const nombre = await buscarUltimoArchivo();
+
+                console.log("Último archivo multimedia:", nombre);
+
+                const extension = nombre
+                    .split(".")
+                    .pop()
+                    .toLowerCase();
+
+                const url =
+                    `https://raw.githubusercontent.com/${usuario}/${repositorio}/${rama}/mio/${encodeURIComponent(nombre)}?t=${Date.now()}`;
 
                 const imagen = document.getElementById("imagen");
+                const video = document.getElementById("video");
 
-                imagen.onload = () => {
-                    imagen.style.display = "block";
-                };
+                if (extensionesVideo.includes(extension)) {
 
-                imagen.onerror = () => {
-                    mostrarError("No se pudo descargar la fotografía.");
-                };
+                    video.onloadedmetadata = () => {
+                        video.style.display = "block";
+                    };
 
-                imagen.src = urlImagen;
+                    video.onerror = () => {
+                        mostrarError("No se pudo cargar el vídeo.");
+                    };
+
+                    video.src = url;
+                    video.load();
+
+                } else if (extensionesImagen.includes(extension)) {
+
+                    imagen.onload = () => {
+                        imagen.style.display = "block";
+                    };
+
+                    imagen.onerror = () => {
+                        mostrarError("No se pudo cargar la imagen.");
+                    };
+
+                    imagen.src = url;
+
+                } else {
+                    throw new Error("Formato de archivo no compatible.");
+                }
 
             } catch (error) {
+
                 console.error(error);
+
                 mostrarError(error.message);
             }
         }
 
         function mostrarError(mensaje) {
+
             document.getElementById("marco").style.display = "none";
 
             const elementoError = document.getElementById("error");
+
             elementoError.textContent = mensaje;
             elementoError.style.display = "block";
         }
 
-        cargarImagenMasReciente();
+        cargarArchivoMasReciente();
     </script>
 
 </body>
