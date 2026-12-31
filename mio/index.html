@@ -63,6 +63,8 @@
             width: auto;
             height: auto;
             object-fit: contain;
+
+            /* Centrado dentro de la celda central */
             justify-self: center;
             align-self: center;
         }
@@ -71,7 +73,7 @@
             position: absolute;
             width: 100px;
             height: auto;
-            right: -5px;
+            right: -15px;
             bottom: 0;
             z-index: 5;
             pointer-events: none;
@@ -91,42 +93,32 @@
 
     <div id="marco">
 
-        <!-- Esquina superior izquierda -->
         <img class="esquina" src="marco/esquina_sup_izq.png" alt="">
 
-        <!-- Borde superior -->
         <div class="borde horizontal"
              style="background-image: url('marco/borde_sup.png')">
         </div>
 
-        <!-- Esquina superior derecha -->
         <img class="esquina" src="marco/esquina_sup_dcha.png" alt="">
 
-        <!-- Borde izquierdo -->
         <div class="borde vertical"
              style="background-image: url('marco/borde_izq.png')">
         </div>
 
-        <!-- Fotografía -->
         <img id="imagen" alt="Fotografía">
 
-        <!-- Borde derecho -->
         <div class="borde vertical"
              style="background-image: url('marco/borde_dcho.png')">
         </div>
 
-        <!-- Esquina inferior izquierda -->
         <img class="esquina" src="marco/esquina_inf_izd.png" alt="">
 
-        <!-- Borde inferior -->
         <div class="borde horizontal"
              style="background-image: url('marco/borde_inf.png')">
         </div>
 
-        <!-- Esquina inferior derecha -->
         <img class="esquina" src="marco/esquina_inf_dcha.png" alt="">
 
-        <!-- Gatito -->
         <img id="gatito" src="marco/gatito.png" alt="">
 
     </div>
