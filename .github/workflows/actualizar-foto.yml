@@ -1,3 +1,4 @@
+
 name: Actualizar última fotografía
 
 on:
@@ -6,6 +7,8 @@ on:
       - main
     paths:
       - 'mio/**'
+
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,55 +23,42 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Detectar última fotografía subida
-        env:
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
+      - name: Detectar última fotografía
         run: |
-          if [[ "$BEFORE" =~ ^0+$ ]]; then
-            CAMBIOS=$(git diff-tree --no-commit-id --name-only -r "$AFTER")
-          else
-            CAMBIOS=$(git diff --name-only --diff-filter=AM "$BEFORE" "$AFTER" -- mio)
-          fi
-
-          python3 - "$CAMBIOS" <<'PY'
+          python3 <<'PY'
           import json
           import subprocess
-          import sys
-          from pathlib import PurePosixPath
-
-          cambios = sys.argv[1].splitlines()
+          from pathlib import Path, PurePosixPath
 
           extensiones = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 
-          fotografias = []
+          historial = subprocess.check_output(
+              ["git", "log", "--diff-filter=AM", "--name-only", "--format=", "--", "mio/"],
+              text=True
+          )
 
-          for archivo in cambios:
+          ultima = None
+
+          for archivo in historial.splitlines():
               ruta = PurePosixPath(archivo)
 
               if (
                   ruta.parent == PurePosixPath("mio")
                   and ruta.suffix.lower() in extensiones
+                  and Path(archivo).is_file()
               ):
-                  fecha = subprocess.check_output(
-                      ["git", "log", "-1", "--format=%ct", "HEAD", "--", archivo],
-                      text=True
-                  ).strip()
+                  ultima = ruta.name
+                  break
 
-                  fotografias.append((int(fecha), archivo))
+          if ultima is None:
+              raise SystemExit("No se ha encontrado ninguna fotografía en mio/")
 
-          if not fotografias:
-              print("No se ha subido ninguna fotografía nueva.")
-              sys.exit(0)
-
-          ultima = max(fotografias)[1]
-
-          datos = {"filename": PurePosixPath(ultima).name}
+          datos = {"filename": ultima}
 
           with open("mio/ultima.json", "w", encoding="utf-8") as f:
               json.dump(datos, f, ensure_ascii=False, indent=4)
 
-          print("Última fotografía:", datos["filename"])
+          print("Última fotografía:", ultima)
           PY
 
       - name: Guardar archivo actualizado
