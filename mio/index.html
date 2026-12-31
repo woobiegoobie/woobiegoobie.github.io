@@ -86,32 +86,42 @@
 
     <div id="marco">
 
+        <!-- Esquina superior izquierda -->
         <img class="esquina" src="marco/esquina_sup_izq.png" alt="">
 
+        <!-- Borde superior -->
         <div class="borde horizontal"
              style="background-image: url('marco/borde_sup.png')">
         </div>
 
+        <!-- Esquina superior derecha -->
         <img class="esquina" src="marco/esquina_sup_dcha.png" alt="">
 
+        <!-- Borde izquierdo -->
         <div class="borde vertical"
              style="background-image: url('marco/borde_izq.png')">
         </div>
 
+        <!-- Fotografía -->
         <img id="imagen" alt="Fotografía">
 
+        <!-- Borde derecho -->
         <div class="borde vertical"
              style="background-image: url('marco/borde_dcho.png')">
         </div>
 
+        <!-- Esquina inferior izquierda -->
         <img class="esquina" src="marco/esquina_inf_izd.png" alt="">
 
+        <!-- Borde inferior -->
         <div class="borde horizontal"
              style="background-image: url('marco/borde_inf.png')">
         </div>
 
+        <!-- Esquina inferior derecha -->
         <img class="esquina" src="marco/esquina_inf_dcha.png" alt="">
 
+        <!-- Gatito -->
         <img id="gatito" src="marco/gatito.png" alt="">
 
     </div>
@@ -125,8 +135,9 @@
 
         async function cargarImagenMasReciente() {
             try {
+                // Obtener los últimos 20 commits de mio/
                 const commitsURL =
-                    `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=${carpeta}/&per_page=1`;
+                    `https://api.github.com/repos/${usuario}/${repositorio}/commits?path=${carpeta}/&per_page=20`;
 
                 const commitsResponse = await fetch(commitsURL);
 
@@ -142,64 +153,77 @@
                     throw new Error("No hay commits en la carpeta");
                 }
 
-                const commitURL =
-                    `https://api.github.com/repos/${usuario}/${repositorio}/commits/${commits[0].sha}`;
+                // Revisar los commits del más reciente al más antiguo
+                for (const commit of commits) {
 
-                const commitResponse = await fetch(commitURL);
+                    const commitURL =
+                        `https://api.github.com/repos/${usuario}/${repositorio}/commits/${commit.sha}`;
 
-                if (!commitResponse.ok) {
-                    throw new Error(
-                        `Error al consultar el commit: ${commitResponse.status}`
-                    );
+                    const commitResponse = await fetch(commitURL);
+
+                    if (!commitResponse.ok) {
+                        continue;
+                    }
+
+                    const datosCommit = await commitResponse.json();
+
+                    if (!datosCommit.files) {
+                        continue;
+                    }
+
+                    // Buscar fotografías, ignorando los archivos del marco
+                    const imagenes = datosCommit.files.filter(file => {
+                        const nombre = file.filename.toLowerCase();
+
+                        return (
+                            file.filename.startsWith(carpeta + "/") &&
+                            !file.filename.startsWith(carpeta + "/marco/") &&
+                            /\.(jpg|jpeg|png|gif|webp)$/i.test(nombre) &&
+                            (file.status === "added" ||
+                             file.status === "modified")
+                        );
+                    });
+
+                    // Si encontramos una fotografía, cargarla
+                    if (imagenes.length > 0) {
+
+                        const archivo = imagenes[imagenes.length - 1];
+
+                        const urlImagen =
+                            `https://raw.githubusercontent.com/${usuario}/${repositorio}/main/${encodeURIComponent(archivo.filename).replace(/%2F/g, "/")}`;
+
+                        const imagen = document.getElementById("imagen");
+
+                        imagen.onload = () => {
+                            imagen.style.display = "block";
+                        };
+
+                        imagen.onerror = () => {
+                            mostrarError("No se pudo descargar la fotografía.");
+                        };
+
+                        imagen.src = urlImagen;
+
+                        return;
+                    }
                 }
 
-                const datosCommit = await commitResponse.json();
-
-                const imagenes = datosCommit.files.filter(file => {
-                    const nombre = file.filename.toLowerCase();
-
-                    return (
-                        file.filename.startsWith(carpeta + "/") &&
-                        !file.filename.startsWith(carpeta + "/marco/") &&
-                        /\.(jpg|jpeg|png|gif|webp)$/i.test(nombre) &&
-                        (file.status === "added" || file.status === "modified")
-                    );
-                });
-
-                if (imagenes.length === 0) {
-                    throw new Error(
-                        "El último commit no contiene ninguna fotografía"
-                    );
-                }
-
-                const archivo = imagenes[imagenes.length - 1];
-
-                const urlImagen =
-                    `https://raw.githubusercontent.com/${usuario}/${repositorio}/main/${encodeURIComponent(archivo.filename).replace(/%2F/g, "/")}`;
-
-                const imagen = document.getElementById("imagen");
-
-                imagen.onload = () => {
-                    imagen.style.display = "block";
-                };
-
-                imagen.onerror = () => {
-                    document.getElementById("marco").style.display = "none";
-                    const mensaje = document.getElementById("error");
-                    mensaje.textContent = "No se pudo descargar la fotografía.";
-                    mensaje.style.display = "block";
-                };
-
-                imagen.src = urlImagen;
+                throw new Error(
+                    "No se encontró ninguna fotografía en los últimos 20 commits."
+                );
 
             } catch (error) {
                 console.error(error);
-                document.getElementById("marco").style.display = "none";
-
-                const mensaje = document.getElementById("error");
-                mensaje.textContent = error.message;
-                mensaje.style.display = "block";
+                mostrarError(error.message);
             }
+        }
+
+        function mostrarError(mensaje) {
+            document.getElementById("marco").style.display = "none";
+
+            const elementoError = document.getElementById("error");
+            elementoError.textContent = mensaje;
+            elementoError.style.display = "block";
         }
 
         cargarImagenMasReciente();
